@@ -18,8 +18,8 @@ interface Patient {
 
 interface Report {
   _id: string;
-  patient: Patient;
-  doctor: Doctor;
+  patient?: Patient | null;
+  doctor?: Doctor | null;
   booking?: {
     _id: string;
     bookingId: string;
@@ -56,9 +56,19 @@ export default function ReportsPage() {
       }
       const data = await response.json();
       console.log('Fetched reports:', data);
-      console.log('First report booking:', data[0]?.booking);
-      setReports(data);
+      
+      // Filter out reports with null patient or doctor to prevent errors
+      const validReports = data.filter((report: any) => {
+        if (!report.patient || !report.doctor) {
+          console.warn('Skipping report with missing patient or doctor:', report._id);
+          return false;
+        }
+        return true;
+      });
+      
+      setReports(validReports);
     } catch (error) {
+      console.error('Error fetching reports:', error);
       setError('Failed to load reports');
     } finally {
       setLoading(false);
@@ -169,50 +179,60 @@ export default function ReportsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 bg-white">
-                  {reports.map((report) => (
-                    <tr key={report._id}>
-                      <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm sm:pl-6">
-                        <div className="font-medium text-gray-900">{report.patient.name}</div>
-                        <div className="text-gray-500">{report.patient.phone}</div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-sm">
-                        <div className="font-medium text-gray-900">{report.doctor.name}</div>
-                        <div className="text-gray-500">{report.doctor.department}</div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-sm">
-                        {report.booking && report.booking.bookingId ? (
-                          <Link
-                            href="/dashboard/bookings"
-                            className="font-mono font-semibold text-indigo-600 hover:text-indigo-900 hover:underline"
-                          >
-                            {report.booking.bookingId}
-                          </Link>
-                        ) : (
-                          <span className="text-gray-400 italic">No booking</span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-                        {new Date(report.date).toLocaleDateString()}
-                      </td>
-                      <td className="px-3 py-4 text-sm text-gray-500">
-                        <div className="max-w-xs truncate">{report.diagnosis}</div>
-                      </td>
-                      <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
-                        <Link
-                          href={`/dashboard/reports/${report._id}`}
-                          className="text-indigo-600 hover:text-indigo-900 mr-4"
-                        >
-                          View
-                        </Link>
-                        <button
-                          onClick={() => handleDelete(report._id)}
-                          className="text-red-600 hover:text-red-900"
-                        >
-                          Delete
-                        </button>
+                  {reports.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-8 text-gray-500">
+                        No reports found. <Link href="/dashboard/reports/add" className="text-indigo-600 hover:text-indigo-900">Create your first report</Link>
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    reports.map((report) => (
+                      <tr key={report._id}>
+                        <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm sm:pl-6">
+                          <div className="font-medium text-gray-900">
+                            {report.patient?.name || 'Unknown Patient'}
+                          </div>
+                          <div className="text-gray-500">
+                            {report.patient?.phone || 'No phone'}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-4 text-sm">
+                          <div className="font-medium text-gray-900">
+                            {report.doctor?.name || 'Unknown Doctor'}
+                          </div>
+                          <div className="text-gray-500">
+                            {report.doctor?.department || 'No department'}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-4 text-sm">
+                          {report.booking && report.booking.bookingId ? (
+                            <Link
+                              href="/dashboard/bookings"
+                              className="font-mono font-semibold text-indigo-600 hover:text-indigo-900 hover:underline"
+                            >
+                              {report.booking.bookingId}
+                            </Link>
+                          ) : (
+                            <span className="text-gray-400 italic">No booking</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                          {new Date(report.date).toLocaleDateString()}
+                        </td>
+                        <td className="px-3 py-4 text-sm text-gray-500">
+                          <div className="max-w-xs truncate">{report.diagnosis}</div>
+                        </td>
+                        <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
+                          <button
+                            onClick={() => handleDelete(report._id)}
+                            className="text-red-600 hover:text-red-900"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

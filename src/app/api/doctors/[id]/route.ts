@@ -31,7 +31,7 @@ export async function GET(
       return NextResponse.json({ error: 'Doctor not found' }, { status: 404 });
     }
 
-    console.log('Doctor found:', doctor._id);
+    console.log('Doctor found:', doctor);
     return NextResponse.json(doctor);
   } catch (error) {
     console.error('Fetch error:', error);
